@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>开启摄像头</title>
+</head>
+<body>
+    <video id="video" width="640" height="480" autoplay playsinline></video>
+    <br>
+    <button id="openBtn">开启摄像头</button>
+    <button id="closeBtn">关闭摄像头</button>
+
+    <script>
+        let stream = null;
+        const video = document.getElementById('video');
+
+        // 开启摄像头
+        async function openCamera() {
+            try {
+                // 请求摄像头权限（默认使用前置/后置，通常是用户主摄像头）
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+            } catch (err) {
+                console.error('摄像头开启失败:', err);
+                alert('无法获取摄像头，请检查权限或设备');
+            }
+        }
+
+        // 关闭摄像头
+        function closeCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+                stream = null;
+            }
+        }
+
+        document.getElementById('openBtn').onclick = openCamera;
+        document.getElementById('closeBtn').onclick = closeCamera;
+    </script>
+</body>
+</html>

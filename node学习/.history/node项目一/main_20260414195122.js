@@ -1,0 +1,15 @@
+const express = require('express')
+const app = express()
+app.use(express.json())
+app.use(express.urlencoded({extended:false}))
+app.use(cors())
+
+
+// 文章
+routerart=require('./artical')
+app.use('/artical',routerart)
+
+
+listen(3000, () => {
+    console.log('server is running at http://localhost:3000')
+})

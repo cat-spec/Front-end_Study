@@ -1,0 +1,8 @@
+@layer components {
+  .btn-primary {
+    @apply rounded-lg px-4 py-2 text-yellow-500;
+  }
+  .card {
+    @apply bg-white rounded-xl shadow-md p-6;
+  }
+}

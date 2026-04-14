@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+
+    <div class="grid-con">
+        <div style="background-color: blueviolet;">1</div>
+        <div style="background-color: aquamarine;">1</div>
+        <div style="background-color: aquamarine;">1</div>
+        <div style="background-color: aquamarine;">1</div>
+    </div>
+    
+    <style>
+        .grid-con{
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .grid-con div{
+            width: 100px;
+            height: 100px;
+        }
+    </style>
+</body>
+</html>

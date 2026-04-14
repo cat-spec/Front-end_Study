@@ -1,0 +1,5 @@
+@layer components {
+  .btn-primary {
+    @apply rounded-lg px-4 py-2 text-black;
+  }
+}

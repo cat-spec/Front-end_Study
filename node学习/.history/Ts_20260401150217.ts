@@ -1,0 +1,8 @@
+let person={
+    name:"张三",
+    age:18,
+    sex:"男"
+}
+for(let key in person){
+    console.log(key);
+}

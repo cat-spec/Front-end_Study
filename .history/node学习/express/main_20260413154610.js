@@ -1,0 +1,23 @@
+const express = require('express')
+const app = express()
+
+//解决跨域问题
+const cors=require('cors')
+app.use(cors())
+
+//托管静态资源
+app.use(express.static('./public'))
+
+
+
+//req是请求对象，res是响应对象
+app.get('/', (req, res) => {
+    let name=req.query.name
+    res.send(`{ "name":"${name}","age":18 }`)
+    // res.write('hello express')
+    // res.end('')
+})
+
+app.listen(3000, () => {
+    console.log('server is running at http://localhost:3000')
+})

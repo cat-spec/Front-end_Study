@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+</head>
+<body>
+<script type="text/javascript">
+// 调用摄像头并获取视频流
+openCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+    this.$refs.video.srcObject = stream
+    await this.$refs.video.play()
+    this.cameraStream = stream
+  } catch (err) {
+    console.error('摄像头打开失败:', err)
+  }
+};
+</script>
+
+  
+</body>
+</html>

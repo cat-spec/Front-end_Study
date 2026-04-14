@@ -1,0 +1,37 @@
+const express = require('express')
+const app = express()
+
+//解决跨域问题
+const cors=require('cors')
+app.use(cors())
+
+//托管静态资源
+app.use('/public',express.static('./public'))
+
+//数据库连接池
+const db = require('./mysql')
+
+
+
+//中间件定义
+app.use((req,res,next)=>{
+    console.log('hello express')
+    next()
+})
+
+//req是请求对象，res是响应对象
+app.get('/', (req, res) => {
+    let data={s_id:1001,name:'张三',age:18,sex:'男'}
+const studentSQL="insert into student values(?)"
+db.query(studentSQL,data,(err,results)=>{
+    console.log(err)
+    console.log(results.affectedRows)
+})
+    res.send(data)
+    // res.write('hello express')
+    // res.end('')
+})
+
+app.listen(3000, () => {
+    console.log('server is running at http://localhost:3000')
+})

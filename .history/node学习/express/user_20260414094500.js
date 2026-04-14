@@ -1,0 +1,20 @@
+//路由模块化
+const express = require('express')
+const router = express.Router()
+
+//
+const jwt=require('jsonwebtoken')
+const expressjwt=require('express-jwt')
+const secret='123456'
+
+router.post('/login',(req,res)=>{
+    let user=req.body.user
+    let password=req.body.password
+    res.send({
+        code:200,
+        msg:'登录成功',
+        token:jwt.sign({user,password},secret,{expiresIn:'1h'})
+        })
+})
+
+module.exports=router

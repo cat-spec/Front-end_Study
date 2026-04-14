@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模块拖拽磁吸 · 吸附效果演示</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none; /* 防止拖拽时选中文本 */
+    }
+    body {
+      background: linear-gradient(145deg, #f6f9fc 0%, #e6f0f5 100%);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+    }
+    .demo-container {
+      background: rgba(255,255,255,0.3);
+      backdrop-filter: blur(2px);
+      padding: 25px 20px 20px 20px;
+      border-radius: 42px;
+      box-shadow: 0 20px 30px -10px rgba(0,30,50,0.4);
+    }
+    h3 {
+      text-align: center;
+      margin: 0 0 16px 0;
+      color: #134b5e;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+    }
+    .magnet-panel {
+      position: relative;
+      width: 660px;
+      height: 420px;
+      background: #c0dae8;
+      background-image: 
+        linear-gradient(rgba(140,180,200,0.2) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(140,180,200,0.2) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border-radius: 28px;
+      border: 4px solid white;
+      box-shadow: inset 0 0 0 2px #3a6d8c, 0 10px 20px rgba(0,20,40,0.3);
+      overflow: hidden;  /* 让超出部分隐藏，但磁吸不会越界（边界吸附保障） */
+    }
+    /* 可拖拽模块 */
+    .module {
+      position: absolute;
+      width: 120px;
+      height: 90px;
+      background: #ffd966;
+      background: linear-gradient(135deg, #fcee9f, #f7d44a);
+      border: 4px solid #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 8px 0 #b47d2e, 0 12px 18px -6px #1e3f4f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #2c4e5e;
+      text-shadow: 2px 2px 0 rgba(255,255,200,0.9);
+      cursor: grab;
+      transition: box-shadow 0.1s ease, filter 0.1s;
+      will-change: left, top;
+      z-index: 10;
+    }
+    .module:active {
+      cursor: grabbing;
+      filter: brightness(1.05);
+      box-shadow: 0 4px 0 #b47d2e, 0 18px 24px -8px #0b2b38;
+      z-index: 100 !important;
+    }
+    /* 第二个模块使用不同颜色以便区分 */
+    .module:nth-child(2) {
+      background: linear-gradient(135deg, #a4d0f0, #5fa7cf);
+      border-color: #e5f3ff;
+      box-shadow: 0 8px 0 #2c6b8f, 0 12px 18px -6px #1e3f4f;
+      color: #0e3a4b;
+    }
+    /* 第三个模块 (可选增加一个) */
+    .module:last-child {
+      background: linear-gradient(135deg, #cfb0e8, #b481d6);
+      border-color: #f3e5ff;
+      box-shadow: 0 8px 0 #674f8e, 0 12px 18px -6px #1e3f4f;
+      color: #211d3a;
+    }
+    /* 磁吸阈值指示器(纯装饰，用伪元素) 不干扰功能 */
+    .info-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      padding: 0 10px;
+      color: #0b4b5e;
+      font-weight: 500;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(8px);
+      border-radius: 60px;
+      height: 44px;
+      border: 2px solid white;
+      box-shadow: 0 6px 0 #558daa;
+    }
+    .badge {
+      background: #1d5a7a;
+      color: white;
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      box-shadow: inset 0 2px 5px #a7d0ed, 0 2px 0 #063146;
+    }
+    .badge span {
+      font-weight: 700;
+      margin: 0 4px;
+      color: #ffecaa;
+    }
+  </style>
+</head>
+<body>
+<div class="demo-container">
+  <h3>📦 拖拽模块 · 10px 磁吸阈值</h3>
+  <div id="magnetContainer" class="magnet-panel">
+    <!-- 三个可拖拽模块，初始错开位置 -->
+    <div class="module" id="mod1" style="left: 40px; top: 50px;">BOX 1</div>
+    <div class="module" id="mod2" style="left: 280px; top: 140px;">BOX 2</div>
+    <div class="module" id="mod3" style="left: 480px; top: 260px;">BOX 3</div>
+  </div>
+  <div class="info-bar">
+    <span>🧲 磁吸距离 ≤ 10px 自动对齐</span>
+    <div class="badge"><span>⬅️↕️➡️</span> 边缘 & 模块互吸</div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // 配置
+    const MAGNET_THRESHOLD = 20; // 磁吸阈值 (px)
+
+    // 获取容器和所有模块
+    const container = document.getElementById('magnetContainer');
+    const modules = document.querySelectorAll('.module');
+
+    // 拖拽状态变量
+    let draggingElement = null;          // 当前被拖拽的模块
+    let startMouseX = 0, startMouseY = 0; // 鼠标按下时的client坐标
+    let startOffsetX = 0, startOffsetY = 0; // 鼠标相对于元素左上角的偏移
+    let isDragging = false;
+
+    // ----- 辅助函数：获取元素相对于容器的位置（left, top）-----
+    function getRelativePosition(element, containerRect) {
+      const rect = element.getBoundingClientRect();
+      return {
+        left: rect.left - containerRect.left,
+        top: rect.top - containerRect.top,
+        width: rect.width,
+        height: rect.height
+      };
+    }
+
+    // ----- 磁吸核心：根据原始rawLeft/rawTop计算吸附后的坐标，同时保证不越界 -----
+    function applyMagnet(currentBox, rawLeft, rawTop, containerEl, allModules) {
+      // 容器自身信息 (无内边距/边框, 因为container的CSS overflow隐藏且边框不影响内部坐标)
+      const containerRect = containerEl.getBoundingClientRect();
+      const containerWidth = containerRect.width;
+      const containerHeight = containerRect.height;
+
+      // 当前模块尺寸 (使用offsetWidth/height 精确)
+      const boxWidth = currentBox.offsetWidth;
+      const boxHeight = currentBox.offsetHeight;
+
+      // 1. 收集水平方向所有有效候选 (位移绝对值 <= 阈值)
+      const horCandidates = [];
+      const verCandidates = [];
+
+      // ---- 边界候选 (总是存在, 但仅当距离 <= 阈值时才真正参与吸附) ----
+      // 左边界吸附 (left = 0)
+      const leftDist = Math.abs(rawLeft - 0);
+      if (leftDist <= MAGNET_THRESHOLD) {
+        horCandidates.push({ dist: leftDist, newValue: 0 });
+      }
+      // 右边界吸附 (left = containerWidth - boxWidth)
+      const rightBound = containerWidth - boxWidth;
+      const rightDist = Math.abs(rawLeft - rightBound);
+      if (rightDist <= MAGNET_THRESHOLD) {
+        horCandidates.push({ dist: rightDist, newValue: rightBound });
+      }
+      // 上边界吸附
+      const topDist = Math.abs(rawTop - 0);
+      if (topDist <= MAGNET_THRESHOLD) {
+        verCandidates.push({ dist: topDist, newValue: 0 });
+      }
+      // 下边界吸附
+      const bottomBound = containerHeight - boxHeight;
+      const bottomDist = Math.abs(rawTop - bottomBound);
+      if (bottomDist <= MAGNET_THRESHOLD) {
+        verCandidates.push({ dist: bottomDist, newValue: bottomBound });
+      }
+
+      // ---- 遍历其他模块，添加元素间吸附候选 ----
+      allModules.forEach(other => {
+        if (other === currentBox) return; // 跳过自身
+
+        // 获取其他模块相对于容器的位置
+        const otherPos = getRelativePosition(other, containerRect);
+        const oL = otherPos.left;
+        const oT = otherPos.top;
+        const oW = otherPos.width;
+        const oH = otherPos.height;
+
+        // 水平方向候选 -------------------------------------------------
+        // 候选A: 当前左边缘 对齐 其他右边缘  =>  newLeft = oL + oW
+        const newLeftByRightEdge = oL + oW;
+        // 有效性检查: 必须在 [0, containerWidth - boxWidth] 区间内
+        if (newLeftByRightEdge >= 0 && newLeftByRightEdge <= containerWidth - boxWidth) {
+          const dist = Math.abs(rawLeft - newLeftByRightEdge);
+          if (dist <= MAGNET_THRESHOLD) {
+            horCandidates.push({ dist, newValue: newLeftByRightEdge });
+          }
+        }
+
+        // 候选B: 当前右边缘 对齐 其他左边缘  =>  newLeft = oL - boxWidth
+        const newLeftByLeftEdge = oL - boxWidth;
+        if (newLeftByLeftEdge >= 0 && newLeftByLeftEdge <= containerWidth - boxWidth) {
+          const dist = Math.abs(rawLeft - newLeftByLeftEdge);
+          if (dist <= MAGNET_THRESHOLD) {
+            horCandidates.push({ dist, newValue: newLeftByLeftEdge });
+          }
+        }
+
+        // 垂直方向候选 -------------------------------------------------
+        // 候选C: 当前上边缘 对齐 其他下边缘  =>  newTop = oT + oH
+        const newTopByBottomEdge = oT + oH;
+        if (newTopByBottomEdge >= 0 && newTopByBottomEdge <= containerHeight - boxHeight) {
+          const dist = Math.abs(rawTop - newTopByBottomEdge);
+          if (dist <= MAGNET_THRESHOLD) {
+            verCandidates.push({ dist, newValue: newTopByBottomEdge });
+          }
+        }
+
+        // 候选D: 当前下边缘 对齐 其他上边缘  =>  newTop = oT - boxHeight
+        const newTopByTopEdge = oT - boxHeight;
+        if (newTopByTopEdge >= 0 && newTopByTopEdge <= containerHeight - boxHeight) {
+          const dist = Math.abs(rawTop - newTopByTopEdge);
+          if (dist <= MAGNET_THRESHOLD) {
+            verCandidates.push({ dist, newValue: newTopByTopEdge });
+          }
+        }
+      });
+
+      // 2. 选择最佳候选（距离最小的）
+      let finalLeft = rawLeft;
+      let finalTop = rawTop;
+
+      if (horCandidates.length > 0) {
+        // 按dist升序排序，取第一个（最小距离）
+        horCandidates.sort((a, b) => a.dist - b.dist);
+        finalLeft = horCandidates[0].newValue;
+      } else {
+        // 无有效水平吸附 → 单纯边界限制（防止拖出容器）
+        finalLeft = Math.max(0, Math.min(containerWidth - boxWidth, rawLeft));
+      }
+
+      if (verCandidates.length > 0) {
+        verCandidates.sort((a, b) => a.dist - b.dist);
+        finalTop = verCandidates[0].newValue;
+      } else {
+        finalTop = Math.max(0, Math.min(containerHeight - boxHeight, rawTop));
+      }
+
+      return { left: finalLeft, top: finalTop };
+    }
+
+    // ----- 开始拖拽 -----
+    function onMouseDown(e) {
+      // 只允许左键拖拽 (button === 0)
+      if (e.button !== 0) return;
+
+      const target = e.target.closest('.module');
+      if (!target) return;
+
+      // 阻止默认事件（防止拖拽时选中/图片拖动等）
+      e.preventDefault();
+
+      // 记录正在拖拽的元素
+      draggingElement = target;
+
+      // 获取当前元素相对于视口的位置，计算鼠标偏移量
+      const rect = draggingElement.getBoundingClientRect();
+      startOffsetX = e.clientX - rect.left;
+      startOffsetY = e.clientY - rect.top;
+
+      // 记录起始鼠标坐标（可选，这里主要用于日志，实际计算直接用client）
+      startMouseX = e.clientX;
+      startMouseY = e.clientY;
+
+      // 给拖拽元素一个更高层级
+      draggingElement.style.zIndex = '200';
+
+      // 添加全局事件
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+
+      isDragging = true;
+    }
+
+    function onMouseMove(e) {
+      if (!isDragging || !draggingElement) return;
+
+      // 阻止默认行为（尤其重要，避免拖拽时鼠标光标变成禁止样式或选中文本）
+      e.preventDefault();
+
+      // 获取容器最新位置（防止页面滚动/移位）
+      const containerRect = container.getBoundingClientRect();
+
+      // 根据鼠标当前位置和初始偏移计算原始坐标（相对于容器）
+      let rawLeft = e.clientX - startOffsetX - containerRect.left;
+      let rawTop = e.clientY - startOffsetY - containerRect.top;
+
+      // 调用磁吸函数，获得吸附后的坐标（同时保证不越界）
+      const { left: newLeft, top: newTop } = applyMagnet(
+        draggingElement,
+        rawLeft,
+        rawTop,
+        container,
+        modules
+      );
+
+      // 应用新位置
+      draggingElement.style.left = newLeft + 'px';
+      draggingElement.style.top = newTop + 'px';
+    }
+
+    function onMouseUp(e) {
+      if (!isDragging || !draggingElement) return;
+
+      // 重置层级（还原）
+      draggingElement.style.zIndex = '10';
+
+      // 移除全局事件
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+
+      // 清空拖拽状态
+      draggingElement = null;
+      isDragging = false;
+    }
+
+    // ----- 给所有模块绑定事件 -----
+    modules.forEach(mod => {
+      mod.addEventListener('mousedown', onMouseDown);
+      // 额外防冒泡/触摸设备简单禁用（可忽略，主要演示桌面）
+      mod.addEventListener('dragstart', (e) => e.preventDefault());
+    });
+
+    // 防止在容器内释放鼠标时选中或默认行为（可选）
+    container.addEventListener('mousedown', (e) => e.preventDefault());
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+const express = require('express')
+const app = express()
+
+// 文章
+router=require('./artical')
+app.use('/artical',router)
+
+
+listen(3000, () => {
+    console.log('server is running at http://localhost:3000')
+})

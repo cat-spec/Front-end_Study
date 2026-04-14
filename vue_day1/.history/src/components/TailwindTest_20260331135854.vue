@@ -1,0 +1,14 @@
+<template>
+   <button class="bg-blue-500 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:opacity-50">
+  按钮
+</button>
+<div class="group">
+  <div class="group-hover:bg-gray-200">悬停时改变背景</div>
+</div>
+
+ 
+</template>
+
+<script setup>
+
+</script>
